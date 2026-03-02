@@ -1,0 +1,80 @@
+---
+import { getSlugsForSite, getBlogDir, getSiteConfig } from '../../lib/assignments';
+import fs from 'fs/promises';
+import path from 'path';
+
+const siteId = import.meta.env.SITE_ID || 'default';
+const siteConfig = await getSiteConfig(siteId);
+const siteDomain = siteConfig?.domain ?? import.meta.env.SITE_DOMAIN ?? 'https://example.com';
+const siteName = siteConfig?.name ?? 'Blog';
+const accent = siteConfig?.accent ?? '#166534';
+const footerLink = siteConfig?.footerLink ?? 'Resources';
+const showFooterLink = siteConfig?.showFooterLink ?? false;
+const slugs = await getSlugsForSite(siteId);
+const blogDir = getBlogDir();
+
+const posts: { slug: string; title: string; description: string; pubDate: Date }[] = [];
+
+for (const slug of slugs) {
+	let filePath: string | null = null;
+	for (const ext of ['md', 'mdx']) {
+		const fp = path.join(blogDir, `${slug}.${ext}`);
+		try {
+			await fs.access(fp);
+			filePath = fp;
+			break;
+		} catch {
+			//
+		}
+	}
+	if (!filePath) continue;
+	const raw = await fs.readFile(filePath, 'utf-8');
+	const titleM = raw.match(/^title:\s*(.+)$/m);
+	const descM = raw.match(/^description:\s*(.+)$/m);
+	const dateM = raw.match(/^pubDate:\s*(.+)$/m);
+	posts.push({
+		slug,
+		title: titleM ? titleM[1].trim().replace(/^["']|["']$/g, '') : slug,
+		description: descM ? descM[1].trim().replace(/^["']|["']$/g, '').slice(0, 120) : '',
+		pubDate: dateM ? new Date(dateM[1].trim()) : new Date(),
+	});
+}
+
+posts.sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime());
+---
+
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Articles | {siteName}</title>
+		<link rel="canonical" href={new URL('/blog/', siteDomain)} />
+	</head>
+	<body>
+		<header style="padding: 1rem 2rem; border-bottom: 1px solid #e5e7eb;">
+			<a href="/" style="font-weight: 600; text-decoration: none; color: {accent};">{siteName}</a>
+		</header>
+		<main style="max-width: 680px; margin: 0 auto; padding: 2rem 1rem;">
+			<h1 style="margin-bottom: 1.5rem; font-size: 1.5rem;">Articles</h1>
+			<ul style="list-style: none; padding: 0; margin: 0;">
+				{posts.map((p) => (
+					<li style="margin-bottom: 1.5rem;">
+						<a href={`/blog/${p.slug}/`} style="font-size: 1.2rem; font-weight: 600;">
+							{p.title}
+						</a>
+						{p.description && <p style="margin: 0.25rem 0; color: #666;">{p.description}...</p>}
+					</li>
+				))}
+			</ul>
+			{posts.length === 0 && <p>No articles yet.</p>}
+		</main>
+		<footer style="padding: 2rem 1rem; text-align: center; color: #6b7280; font-size: 0.8125rem; border-top: 1px solid #e5e7eb;">
+			{showFooterLink ? (
+				<a href="https://www.scrollhappy.com/" rel="nofollow" style="color: {accent};">{footerLink}</a>
+			) : (
+				<span>© {new Date().getFullYear()} {siteName}</span>
+			)}
+		</footer>
+	</body>
+</html>

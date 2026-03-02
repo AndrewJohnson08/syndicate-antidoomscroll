@@ -1,0 +1,117 @@
+---
+import { getSlugsForSite, getBlogDir, getSiteConfig } from '../../lib/assignments';
+import fs from 'fs/promises';
+import path from 'path';
+import { marked } from 'marked';
+
+export async function getStaticPaths() {
+	const siteId = import.meta.env.SITE_ID || 'default';
+	const slugs = await getSlugsForSite(siteId);
+	return slugs.map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+if (!slug) return Astro.redirect('/blog/');
+
+const siteId = import.meta.env.SITE_ID || 'default';
+const siteConfig = await getSiteConfig(siteId);
+const siteDomain = siteConfig?.domain ?? import.meta.env.SITE_DOMAIN ?? 'https://example.com';
+const siteName = siteConfig?.name ?? 'Blog';
+const accent = siteConfig?.accent ?? '#166534';
+const footerLink = siteConfig?.footerLink ?? 'Resources';
+const showFooterLink = siteConfig?.showFooterLink ?? false;
+
+let rawContent = '';
+let rawTitle = '';
+let rawDescription = '';
+let rawPubDate = new Date();
+let rawHeroImage = '';
+
+const blogDir = getBlogDir();
+
+let filePath: string | null = null;
+for (const ext of ['md', 'mdx']) {
+	const fp = path.join(blogDir, `${slug}.${ext}`);
+	try {
+		await fs.access(fp);
+		filePath = fp;
+		break;
+	} catch {
+		//
+	}
+}
+
+if (!filePath) return Astro.redirect('/404');
+
+const fileContent = await fs.readFile(filePath, 'utf-8');
+const bodyMatch = fileContent.match(/^---[\r\n]+[\s\S]*?[\r\n]+---[\r\n]*([\s\S]*)$/);
+if (bodyMatch) {
+	rawContent = bodyMatch[1].trim().replace(/^#\s+.+\n?/, '').trim();
+}
+
+const titleMatch = fileContent.match(/^title:\s*(.+)$/m);
+if (titleMatch) rawTitle = titleMatch[1].trim().replace(/^["']|["']$/g, '');
+const descMatch = fileContent.match(/^description:\s*(.+)$/m);
+if (descMatch) rawDescription = descMatch[1].trim().replace(/^["']|["']$/g, '');
+const pubMatch = fileContent.match(/^pubDate:\s*(.+)$/m);
+if (pubMatch) rawPubDate = new Date(pubMatch[1].trim());
+const heroMatch = fileContent.match(/^heroImage:\s*(.+)$/m);
+if (heroMatch) rawHeroImage = heroMatch[1].trim();
+
+const renderedContent = await marked(rawContent);
+const canonicalUrl = `${siteDomain}/blog/${slug}/`;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{rawTitle}</title>
+		<meta name="description" content={rawDescription} />
+		<link rel="canonical" href={canonicalUrl} />
+		<meta property="og:type" content="article" />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:title" content={rawTitle} />
+		<meta property="og:description" content={rawDescription} />
+		<meta property="twitter:card" content="summary_large_image" />
+		<meta property="twitter:title" content={rawTitle} />
+		<meta property="twitter:description" content={rawDescription} />
+		<script type="application/ld+json" set:html={JSON.stringify({
+			'@context': 'https://schema.org',
+			'@type': 'Article',
+			headline: rawTitle,
+			description: rawDescription,
+			datePublished: rawPubDate.toISOString(),
+			url: canonicalUrl,
+			author: { '@type': 'Organization', name: siteName },
+			publisher: { '@type': 'Organization', name: siteName },
+			provider: { '@type': 'Organization', name: 'Scroll Happy', url: 'https://www.scrollhappy.com' },
+		})} />
+	</head>
+	<body>
+		<header style="padding: 1rem 2rem; border-bottom: 1px solid #e5e7eb;">
+			<a href="/" style="font-weight: 600; text-decoration: none; color: {accent};">{siteName}</a>
+		</header>
+		<main style="max-width: 680px; margin: 0 auto; padding: 2rem 1rem;">
+			<article class="post-body">
+				<time datetime={rawPubDate.toISOString()} style="display: block; margin-bottom: 1rem; color: #6b7280; font-size: 0.875rem;">{rawPubDate.toLocaleDateString('en-US')}</time>
+				<h1 style="margin: 0 0 1.25rem 0; font-size: 1.75rem; line-height: 1.3;">{rawTitle}</h1>
+				<div class="article-content" set:html={renderedContent} />
+			</article>
+		</main>
+		<footer style="padding: 2rem 1rem; text-align: center; color: #6b7280; font-size: 0.8125rem; border-top: 1px solid #e5e7eb;">
+			{showFooterLink ? (
+				<a href="https://www.scrollhappy.com/" rel="nofollow" style="color: {accent};">{footerLink}</a>
+			) : (
+				<span>© {new Date().getFullYear()} {siteName}</span>
+			)}
+		</footer>
+		<style>
+			.article-content { line-height: 1.75; }
+			.article-content h2 { margin-top: 1.75rem; margin-bottom: 0.5rem; }
+			.article-content p { margin-bottom: 1rem; }
+			.article-content ul { margin: 0.5rem 0 1rem 1.5rem; }
+		</style>
+	</body>
+</html>
