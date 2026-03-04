@@ -1,9 +1,4 @@
 ---
-import { getSlugsForSite } from '../lib/assignments';
-
-const siteId = import.meta.env.SITE_ID || 'default';
-const siteDomain = import.meta.env.SITE_DOMAIN || 'https://example.com';
-const slugs = await getSlugsForSite(siteId);
-const latestSlug = slugs.sort().reverse()[0];
+// Redirect root to blog index (all articles) so visitors see the full list
+return Astro.redirect('/blog/');
 ---
-{latestSlug ? Astro.redirect(`/blog/${latestSlug}/`) : Astro.redirect('/blog/')}

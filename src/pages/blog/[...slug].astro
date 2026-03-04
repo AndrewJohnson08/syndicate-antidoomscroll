@@ -17,6 +17,7 @@ const siteId = import.meta.env.SITE_ID || 'default';
 const siteConfig = await getSiteConfig(siteId);
 const siteDomain = siteConfig?.domain ?? import.meta.env.SITE_DOMAIN ?? 'https://example.com';
 const siteName = siteConfig?.name ?? 'Blog';
+const tagline = siteConfig?.tagline ?? '';
 const accent = siteConfig?.accent ?? '#166534';
 const footerLink = siteConfig?.footerLink ?? 'Resources';
 const showFooterLink = siteConfig?.showFooterLink ?? false;
@@ -90,17 +91,18 @@ const canonicalUrl = `${siteDomain}/blog/${slug}/`;
 		})} />
 	</head>
 	<body>
-		<header style="padding: 1rem 2rem; border-bottom: 1px solid #e5e7eb;">
-			<a href="/" style="font-weight: 600; text-decoration: none; color: {accent};">{siteName}</a>
+		<header style="padding: 1.25rem 2rem; background: {accent}; color: white; margin-bottom: 2rem;">
+			<a href="/" style="font-weight: 700; text-decoration: none; color: white; font-size: 1.25rem;">{siteName}</a>
+			{tagline && <p style="margin: 0.25rem 0 0 0; font-size: 0.875rem; opacity: 0.95;">{tagline}</p>}
 		</header>
-		<main style="max-width: 680px; margin: 0 auto; padding: 2rem 1rem;">
+		<main style="max-width: 680px; margin: 0 auto; padding: 0 2rem 2rem;">
 			<article class="post-body">
 				<time datetime={rawPubDate.toISOString()} style="display: block; margin-bottom: 1rem; color: #6b7280; font-size: 0.875rem;">{rawPubDate.toLocaleDateString('en-US')}</time>
 				<h1 style="margin: 0 0 1.25rem 0; font-size: 1.75rem; line-height: 1.3;">{rawTitle}</h1>
 				<div class="article-content" set:html={renderedContent} />
 			</article>
 		</main>
-		<footer style="padding: 2rem 1rem; text-align: center; color: #6b7280; font-size: 0.8125rem; border-top: 1px solid #e5e7eb;">
+		<footer style="padding: 2rem 1rem; text-align: center; color: #6b7280; font-size: 0.8125rem; border-top: 2px solid {accent};">
 			{showFooterLink ? (
 				<a href="https://www.scrollhappy.com/" rel="nofollow" style="color: {accent};">{footerLink}</a>
 			) : (

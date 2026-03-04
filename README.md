@@ -2,7 +2,7 @@
 
 Take back your attention from the scroll
 
-Read-only syndicate site. Articles are fetched from the [UP-astro](https://github.com/your-org/UP-astro) repo at build time.
+Read-only syndicate site. Articles are fetched from the [UP-astro](https://github.com/AndrewJohnson08/UP-astro) repo at build time.
 
 ## Articles we accept
 
@@ -17,15 +17,15 @@ npm install
 npm run build
 ```
 
-Build fetches assignments and articles from UP-astro before building.
+Build fetches assignments and articles from the content repo before building.
 
 ## Local dev
 
 ```bash
-CONTENT_SOURCE=../../UP-astro npm run dev
+npm run dev
 ```
 
-Or `npm run prebuild` then `npm run dev` (CONTENT_SOURCE defaults to ../../UP-astro when running locally from a sibling folder).
+Runs prebuild (fetch content from parent repo) then starts the dev server.
 
 ## Deploy (Netlify)
 
@@ -34,4 +34,4 @@ Or `npm run prebuild` then `npm run dev` (CONTENT_SOURCE defaults to ../../UP-as
 - **Environment variables:**
   - `SITE_ID`: `antidoomscroll`
   - `SITE_DOMAIN`: `https://antidoomscrollleague.com`
-  - `CONTENT_SOURCE`: `https://raw.githubusercontent.com/YOUR_ORG/UP-astro/main`
+  - `CONTENT_SOURCE`: `https://raw.githubusercontent.com/AndrewJohnson08/UP-astro/main`
